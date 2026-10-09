@@ -71,6 +71,17 @@ both walk-forward halves, while against-the-lean ran PF 0.21). A dead-air
 
 ---
 
+## 0b. Automation — phone alerts (no screen-watching)
+
+`live/SPX_Pulse_V13_live.pine` runs this exact ruleset server-side on
+TradingView and pushes every decision to your phone: entry (with the SPXW
+strike, stop, target, RR), stop touch (intrabar), target, +1R, 60-min time
+stop, and the 15:30 flat call. One-time setup in `live/SETUP.md`. Execution
+stays manual at Fidelity — the alerts replace the watching, not the
+discipline.
+
+---
+
 ## 1. What changed from V12.1 and why
 
 | Problem in V12.1 | V13 fix |
