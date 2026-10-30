@@ -1,4 +1,4 @@
-# SPX Pulse V13.27 - Dynamic Regime-Aware 0DTE Decision Study for thinkorswim
+# SPX Pulse V13.28 - Dynamic Regime-Aware 0DTE Decision Study for thinkorswim
 # RUN ON: SPX, 3-min, 20 days, EXTENDED HOURS OFF.
 # Decision-support study only. It does not place orders.
 # Designed for an SPX 3-minute RTH chart with 10-minute confirmation.
@@ -63,6 +63,9 @@ input eventLockout = no;
 input dailyRiskLockout = no;
 input showEMBands = no;         # EM still used in scoring; lines hidden
 input showCamarilla = no;       # enable when trading range days off these levels
+input showATRLevels = yes;      # V13.28: Saty-style ATR levels off PDC (display only)
+input atrTriggerPct = 0.236;    # trigger distance as a fraction of the daily ATR
+input showATRFibs = no;         # adds the +-38.2/50/78.6% intermediate rungs
 input showOpeningRange = yes;
 input showRibbon = no;          # off by default: duplicates the Saty ribbon
 input showTradeManagement = yes;
@@ -703,8 +706,61 @@ CamarillaS4.SetStyle(Curve.SHORT_DASH);
 
 plot PriorDayClose = pdc;
 
+# ========== V13.28: Saty-style ATR levels (ported from "ATR Levels [Saty x
+# MMT]" Pine, by request). PDC +/- ratio x daily Wilder ATR(14): trigger at
+# +-23.6%, golden gate at +-61.8%, targets at +-1 ATR, optional fib rungs.
+# DISPLAY ONLY - these levels do NOT join the nearest-S/R stack, so signals,
+# stops and targets are unchanged. Wiring them into the stack is a semantic
+# change that goes through the Pine backtest first. Note: our priorATR is
+# computed from RTH daily bars; Saty's Pine uses the extended session, so
+# values can differ from his chart by a fraction of a point.
+plot ATRUpperTrigger = if showATRLevels then pdc + atrTriggerPct * priorATR else Double.NaN;
+plot ATRLowerTrigger = if showATRLevels then pdc - atrTriggerPct * priorATR else Double.NaN;
+plot ATRUpperGate = if showATRLevels then pdc + 0.618 * priorATR else Double.NaN;
+plot ATRLowerGate = if showATRLevels then pdc - 0.618 * priorATR else Double.NaN;
+plot ATRUpperTarget = if showATRLevels then pdc + priorATR else Double.NaN;
+plot ATRLowerTarget = if showATRLevels then pdc - priorATR else Double.NaN;
+ATRUpperTrigger.SetDefaultColor(Color.CYAN);
+ATRLowerTrigger.SetDefaultColor(Color.YELLOW);
+ATRUpperTrigger.SetStyle(Curve.SHORT_DASH);
+ATRLowerTrigger.SetStyle(Curve.SHORT_DASH);
+ATRUpperGate.SetDefaultColor(Color.PLUM);
+ATRLowerGate.SetDefaultColor(Color.PLUM);
+ATRUpperGate.SetStyle(Curve.MEDIUM_DASH);
+ATRLowerGate.SetStyle(Curve.MEDIUM_DASH);
+ATRUpperGate.SetLineWeight(2);
+ATRLowerGate.SetLineWeight(2);
+ATRUpperTarget.SetDefaultColor(Color.WHITE);
+ATRLowerTarget.SetDefaultColor(Color.WHITE);
+ATRUpperTarget.SetStyle(Curve.LONG_DASH);
+ATRLowerTarget.SetStyle(Curve.LONG_DASH);
+plot ATRFibUp382 = if showATRLevels and showATRFibs then pdc + 0.382 * priorATR else Double.NaN;
+plot ATRFibDn382 = if showATRLevels and showATRFibs then pdc - 0.382 * priorATR else Double.NaN;
+plot ATRFibUp500 = if showATRLevels and showATRFibs then pdc + 0.5 * priorATR else Double.NaN;
+plot ATRFibDn500 = if showATRLevels and showATRFibs then pdc - 0.5 * priorATR else Double.NaN;
+plot ATRFibUp786 = if showATRLevels and showATRFibs then pdc + 0.786 * priorATR else Double.NaN;
+plot ATRFibDn786 = if showATRLevels and showATRFibs then pdc - 0.786 * priorATR else Double.NaN;
+ATRFibUp382.SetDefaultColor(Color.GRAY);
+ATRFibDn382.SetDefaultColor(Color.GRAY);
+ATRFibUp500.SetDefaultColor(Color.GRAY);
+ATRFibDn500.SetDefaultColor(Color.GRAY);
+ATRFibUp786.SetDefaultColor(Color.GRAY);
+ATRFibDn786.SetDefaultColor(Color.GRAY);
+ATRFibUp382.SetStyle(Curve.POINTS);
+ATRFibDn382.SetStyle(Curve.POINTS);
+ATRFibUp500.SetStyle(Curve.POINTS);
+ATRFibDn500.SetStyle(Curve.POINTS);
+ATRFibUp786.SetStyle(Curve.POINTS);
+ATRFibDn786.SetStyle(Curve.POINTS);
+
 # Name tags on the right edge so each V13 level is identifiable at a glance.
 def lastBar = IsNaN(close[-1]);
+AddChartBubble(lastBar and showATRLevels, pdc + atrTriggerPct * priorATR, "+T", Color.CYAN, yes);
+AddChartBubble(lastBar and showATRLevels, pdc - atrTriggerPct * priorATR, "-T", Color.YELLOW, no);
+AddChartBubble(lastBar and showATRLevels, pdc + 0.618 * priorATR, "GG+", Color.PLUM, yes);
+AddChartBubble(lastBar and showATRLevels, pdc - 0.618 * priorATR, "GG-", Color.PLUM, no);
+AddChartBubble(lastBar and showATRLevels, pdc + priorATR, "+1ATR", Color.WHITE, yes);
+AddChartBubble(lastBar and showATRLevels, pdc - priorATR, "-1ATR", Color.WHITE, no);
 AddChartBubble(lastBar and showOpeningRange and orComplete, orHigh, "ORH", Color.ORANGE, yes);
 AddChartBubble(lastBar and showOpeningRange and orComplete, orLow, "ORL", Color.PINK, no);
 AddChartBubble(lastBar, pdh, "PDH", Color.LIGHT_RED, yes);
@@ -766,7 +822,7 @@ AddLabel(showDiagnosticMarkers and orComplete,
 AddLabel(showContextLabels and exitWindow, "GAMMA HOUR", Color.RED);
 AddLabel(showContextLabels and lunch, "LUNCH", Color.DARK_ORANGE);
 AddLabel(showLabels,
-    "V13.27 · " +
+    "V13.28 · " +
     (if lockoutCondition then "LOCKED OUT"
      else if TradeCall then "TRADE CALL · " + callScore[1]
      else if TradePut then "TRADE PUT · " + putScore[1]
