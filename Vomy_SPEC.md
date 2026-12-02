@@ -1,0 +1,122 @@
+# Vomy / iVomy — setup specification (research stage, NOT traded)
+
+Assembled 2026-12-01 from Saty Mahajan's public tweets (Nov 11–30, 2026) and
+stream commentary. Status: **spec only.** A Vomy is a FADE — the trade family
+(LVL/GAPFADE) that failed V13's ten-year backtest — so nothing here earns
+alerts or capital until it passes its own Probe-style backtest. The no-trade
+signal is where the money is.
+
+---
+
+## 1. Definition
+
+A **Vomy** is a snap reversal through the entire pivot ribbon (8/13/21 EMAs)
+after the ribbon has stretched away from price. Price is fully on one side of
+the ribbon, then cuts through all three EMAs in quick succession — the market
+"vomits" back through it. **iVomy** is the same pattern in the opposite
+direction. Named per timeframe: "1m Vomy", "3m Vomy", "10m Vomy".
+
+Proposed mechanical trigger (to be tuned in backtest):
+- Ribbon stretched: EMA8–EMA21 spread ≥ X × ATR(14) of that timeframe
+  (start X ≈ 0.5), with price beyond the far EMA for ≥ N bars (start N ≈ 5).
+- Cross: close beyond all three EMAs on the opposite side within ≤ K bars of
+  first re-entering the ribbon (start K ≈ 3).
+
+## 2. Regime filters (when a Vomy is even eligible)
+
+- **VIX**: works at any level but materially better when VIX is elevated
+  and/or above its key round level (Day Map label). Current-era 25+ tape =
+  prime conditions.
+- **Market state**: consolidation / range — V13 regime RANGE or UNDECIDED.
+  **Never hunt Vomies inside a strong trend** (V13 TREND regime): that is
+  where fades blow out. Exception: the *end* of a strong trend, flagged by a
+  Phase Oscillator extreme (|PO| > 100) while the ribbon first flattens.
+- **Time of day**: end-of-day on 1m/3m is its own sub-setup (late-day mean
+  reversion; e.g. the 1m Vomy that cleared the 53 then the 50-strike).
+
+## 3. The fractal rule (anti-blowout filter)
+
+A Vomy on one timeframe is just a pullback on the next timeframe up:
+
+    1m Vomy  ≈ 3m pullback
+    3m Vomy  ≈ 10m pullback
+    10m Vomy ≈ hourly (H1) pullback
+
+Therefore the detector must check the ribbon one timeframe UP:
+- Higher-TF ribbon cleanly stacked against the Vomy direction → it is a
+  pullback entry FOR the higher-TF trend, not a reversal. Skip (or flip).
+- Higher-TF ribbon flattening/mixed → genuine reversal candidate.
+
+## 4. Confluence gating ("the trios") — never the pattern in isolation
+
+Before entry, map everything between entry and the targets:
+- Higher-timeframe 21 EMAs (10m 21, H1 21, D21) — "ran into the hourly 21"
+  kills downside follow-through even on a valid 10m Vomy.
+- S/R: PDC/PDH/PDL, LOD/HOD, pre-market H/L, overnight H/L, demand/supply
+  zones, ATR ladder rungs (Day Map), gap edges.
+- A level that appears on TWO timeframes (e.g. 3m ribbon flip sitting inside
+  a 10m demand zone) counts double.
+
+### Supply/demand zones — mechanical definition (no longer discretionary)
+
+The zones themselves derive from **equilibrium**: a stretch of bars where
+price holds a tight balance (neither side outstripping the other). When an
+equilibrium zone BREAKS:
+- break UP → that zone becomes a **demand zone** (buyers proved willing to
+  pay up from there; expect bids on retest);
+- break DOWN → it becomes a **supply zone** (mirror).
+Support/resistance are just narrow bands of the same thing, and the ribbon
+is the dynamic version: a stacked ribbon acts as a demand zone, a flipped
+ribbon as supply. Everything else is derivative of supply/demand.
+
+Proposed detector form (tune in backtest): equilibrium = ≥ M bars whose
+total range ≤ Y × ATR of that timeframe (start M ≈ 8–10, Y ≈ 0.8); zone =
+that range's band; it becomes demand/supply on a close beyond it and stays
+active until traded fully through. This replaces "demand/supply zones" as a
+manual input wherever referenced above.
+
+**Support-density rule**: the COUNT of confluences in the path sets
+expectations. Dense stack (≥ ~4 floors before the far target) → expect only
+the near targets, scale early, keep the runner on a short leash (small cut
+the moment a floor holds). Clean path → the full ladder is realistic.
+Example count from the source material (3m short below the "48" level):
+long trigger → 3m ribbon flip in 10m demand → LOD → pre-market low → PDC →
+H1 21 = six floors; "expecting it to go all the way to the ribbon flip is
+a lot."
+
+## 5. Managing the trade — three phases, scaling at each promotion
+
+Reversals are scaled, unlike V13's with-trend hold-to-target rule 9 — most
+reversals die in phase 1.
+
+1. **Mean reversion**: initial target is the mean itself — the ribbon /
+   21 EMA of the Vomy timeframe. Scale a piece there.
+2. **Level hunt**: if it keeps going and the ribbon FLIPS, targets become
+   the mapped key levels beyond (next ATR rung, LOD/HOD, PDC), scaled in
+   order, each discounted by the support-density rule.
+3. **New trend**: if pullbacks hold the flipped ribbon, it is now an
+   opposite-side trend trade; runner managed as a trend position.
+
+Exit tooling per phase: phase 1 fails → small cut, no questions (the
+morning-runner example). Phase boundaries are observable (ribbon flip;
+pullback holds), not predicted.
+
+## 6. Integration points with this repo
+
+- Regime/VIX gates: already computed (V13 regime votes; Day Map VIX label).
+- ATR rungs, PDC/LOD ladder: SPX_DayMap.ts.
+- Phase Oscillator extreme (end-of-trend exception): SPX_PhaseOscillator.ts
+  (formula verified against posted readings).
+- Higher-TF EMAs: SPX_SwingMap.ts has D21/D200; 10m/H1 21s trivial to add.
+- Pre-market/overnight levels: manual inputs (RTH-only chart), as in V13.
+
+## 7. Research path (in order, before any trading)
+
+1. Detector study (thinkorswim, 3m + 10m): mark historical Vomies with the
+   §1 trigger + §2/§3 filters; eyeball precision vs. the posted examples.
+2. Probe backtest (SPX_Probe style): entries per spec, exits as the §5
+   ladder vs. a fixed-R control; cells by regime × VIX band × time of day ×
+   support-density count. The fade family's prior is NEGATIVE — the burden
+   of proof is on the Vomy.
+3. Only if positive in both walk-forward halves: alert wiring, smallest
+   size, same discipline as V13.23's promotion process.
