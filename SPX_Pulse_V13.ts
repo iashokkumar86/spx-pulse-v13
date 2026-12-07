@@ -837,3 +837,93 @@ Alert(enableAlerts and timeStop,
 Alert(enableAlerts and exitWindow and !exitWindow[1],
       "SPX PULSE V13 - 15:30 hard exit window",
       Alert.BAR, Sound.Ring);
+
+# ================= Vomy watch (research overlay - NO alerts) =================
+# Saty-derived Vomy/iVomy reversal markers per Vomy_SPEC.md, folded into V13
+# so the one study carries them. RESEARCH ONLY: the Vomy is a FADE - the
+# family V13's ten-year backtest removed - so these markers fire no Alert()
+# and feed no score until the spec section-7 probe backtest passes. They are
+# context: "the range-day engine would be looking here."
+#
+# Calibration (Dec 3 2026, 5 days of 3m data, sweep 0.3-0.5 ATR x 3-5 bars
+# x 3-9 window): defaults 0.5/4/6 catch both Dec 2 reference trades (9:45
+# iVomy, 10:12 Vomy) with 3 passing fires in 5 days; the fractal filter
+# rejected 11/14 raw fires, all counter-trend. A gap-open reclaim (Dec 3) is
+# NOT a 3m Vomy - it confirms as a 10m iVomy only after the gap fills, so
+# the probe must also test an anticipatory level-reclaim entry.
+
+input showVomyMarkers = yes;
+input vomyStretchATR = 0.5;    # ribbon spread threshold, in ATR(14)
+input vomyMinStretchBars = 4;  # bars price must hold beyond the far EMA
+input vomyCrossWindow = 6;     # bars from ribbon re-entry to full cross
+input showVomyRejected = no;   # also mark patterns the fractal filter rejects
+
+def vmySpreadOK = AbsValue(ema8 - ema21) >= vomyStretchATR * phaseATR;
+def vmyFarUp = Max(ema8, Max(ema13, ema21));
+def vmyFarDn = Min(ema8, Min(ema13, ema21));
+def vmyAboveAll = close > ema8 and close > ema13 and close > ema21;
+def vmyBelowAll = close < ema8 and close < ema13 and close < ema21;
+def vmyUpBars = if close > vmyFarUp then vmyUpBars[1] + 1 else 0;
+def vmyDnBars = if close < vmyFarDn then vmyDnBars[1] + 1 else 0;
+def vmyStretchUp = vmyUpBars >= vomyMinStretchBars and vmySpreadOK;
+def vmyStretchDn = vmyDnBars >= vomyMinStretchBars and vmySpreadOK;
+
+def vmyArmDn = if vmyStretchUp[1] and !vmyStretchUp and !vmyBelowAll then vomyCrossWindow
+               else if vmyArmDn[1] > 0 and !vmyBelowAll and !vmyStretchUp then vmyArmDn[1] - 1
+               else 0;
+def vmyArmUp = if vmyStretchDn[1] and !vmyStretchDn and !vmyAboveAll then vomyCrossWindow
+               else if vmyArmUp[1] > 0 and !vmyAboveAll and !vmyStretchDn then vmyArmUp[1] - 1
+               else 0;
+
+def vomyRaw  = (vmyArmDn[1] > 0 or (vmyStretchUp[1] and !vmyStretchUp)) and vmyBelowAll;
+def ivomyRaw = (vmyArmUp[1] > 0 or (vmyStretchDn[1] and !vmyStretchDn)) and vmyAboveAll;
+
+# fractal filter: skip when the 10m 8/13/21 ribbon is cleanly stacked
+# against the signal (then it is a 10m pullback, not a reversal)
+def vmyStack10Up = ema8_10 > ema13_10 and ema13_10 > ema21_10;
+def vmyStack10Dn = ema8_10 < ema13_10 and ema13_10 < ema21_10;
+def vomySig  = vomyRaw  and !vmyStack10Up;
+def ivomySig = ivomyRaw and !vmyStack10Dn;
+
+plot VomyMark = if showVomyMarkers and vomySig then high + phaseATR * 0.15 else Double.NaN;
+VomyMark.SetPaintingStrategy(PaintingStrategy.ARROW_DOWN);
+VomyMark.SetDefaultColor(Color.MAGENTA);
+VomyMark.SetLineWeight(3);
+plot IVomyMark = if showVomyMarkers and ivomySig then low - phaseATR * 0.15 else Double.NaN;
+IVomyMark.SetPaintingStrategy(PaintingStrategy.ARROW_UP);
+IVomyMark.SetDefaultColor(Color.CYAN);
+IVomyMark.SetLineWeight(3);
+plot VomyRejMark = if showVomyMarkers and showVomyRejected and
+    ((vomyRaw and vmyStack10Up) or (ivomyRaw and vmyStack10Dn))
+    then if vomyRaw then high + phaseATR * 0.15 else low - phaseATR * 0.15 else Double.NaN;
+VomyRejMark.SetPaintingStrategy(PaintingStrategy.POINTS);
+VomyRejMark.SetDefaultColor(Color.DARK_GRAY);
+
+AddLabel(showVomyMarkers and (vomySig or ivomySig),
+    if vomySig then "VOMY (research - no trade)" else "iVOMY (research - no trade)",
+    if vomySig then Color.MAGENTA else Color.CYAN);
+
+# ---- mean-reversion markers (same research-only status as the Vomy) ----
+# The verified Phase Oscillator (def phase above) re-crossing +/-100 is the
+# "mean reversion begins" event on this timeframe: price was ~3 ATR from its
+# 21 EMA and the rubber band just started to let go. On the 3m it often
+# precedes or accompanies a Vomy/iVomy (spec section 2's end-of-trend
+# exception). Yellow dots, no alerts, no score effect.
+
+input showMeanReversionDots = yes;
+
+plot MRUp = if showMeanReversionDots and phase crosses above -100
+            then low - phaseATR * 0.25 else Double.NaN;
+MRUp.SetPaintingStrategy(PaintingStrategy.POINTS);
+MRUp.SetDefaultColor(Color.YELLOW);
+MRUp.SetLineWeight(3);
+plot MRDn = if showMeanReversionDots and phase crosses below 100
+            then high + phaseATR * 0.25 else Double.NaN;
+MRDn.SetPaintingStrategy(PaintingStrategy.POINTS);
+MRDn.SetDefaultColor(Color.YELLOW);
+MRDn.SetLineWeight(3);
+
+AddLabel(showMeanReversionDots and (phase > 100 or phase < -100),
+    "PO " + AsText(Round(phase, 0)) + " EXTREME - stretched " +
+    (if phase > 100 then "up" else "down") + ", watch for MR re-cross",
+    Color.YELLOW);

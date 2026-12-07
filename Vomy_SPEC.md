@@ -114,6 +114,21 @@ pullback holds), not predicted.
 
 1. Detector study (thinkorswim, 3m + 10m): mark historical Vomies with the
    §1 trigger + §2/§3 filters; eyeball precision vs. the posted examples.
+   **DONE Dec 3 2026** — detector folded into SPX_Pulse_V13.ts as the
+   "Vomy watch" section (markers + label only, no Alert() and no score
+   contribution until step 2 passes) + Python twin, calibrated on
+   5 days of 3m data (sweep: stretchATR 0.3–0.5 × minStretchBars 3–5 ×
+   crossWindow 3–9; winner 0.5/4/6). Results: both Dec 2 reference trades
+   caught (9:45 iVomy, 10:12 Vomy, both PASS the fractal filter; 3 passing
+   fires total in 5 days). The Dec 3 gap-reclaim long is NOT a 3m Vomy at
+   any setting — it fires as a 10m iVomy only at 11:00, after the gap had
+   filled. Finding for step 2: on the higher TF the full 3-EMA cross lags
+   badly; the tradeable trigger was the pre-market pivot reclaim (9:41)
+   with the cross as confirmation. The probe must therefore test TWO entry
+   forms: (a) cross-confirmed (this detector), (b) anticipatory level
+   reclaim (pivot/LOD reclaim while stretched below a ribbon) confirmed by
+   the later cross. The fractal filter earned its keep in the sample: it
+   rejected every with-trend-week counter-signal (11 of 14 raw fires).
 2. Probe backtest (SPX_Probe style): entries per spec, exits as the §5
    ladder vs. a fixed-R control; cells by regime × VIX band × time of day ×
    support-density count. The fade family's prior is NEGATIVE — the burden
