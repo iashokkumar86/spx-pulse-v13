@@ -1,4 +1,7 @@
-# SPX Pulse V13.28 - Dynamic Regime-Aware 0DTE Decision Study for thinkorswim
+# SPX Pulse V13.29 - Dynamic Regime-Aware 0DTE Decision Study for thinkorswim
+# V13.29: research-only overlays, no decision-logic change - Vomy watch,
+# Saty three-phase ladder (divergence, higher-low, 21-pullback, transition
+# flag markers), EOD/phase labels. Signals, scores and alerts = V13.28.
 # RUN ON: SPX, 3-min, 20 days, EXTENDED HOURS OFF.
 # Decision-support study only. It does not place orders.
 # Designed for an SPX 3-minute RTH chart with 10-minute confirmation.
