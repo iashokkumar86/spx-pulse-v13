@@ -21,6 +21,18 @@ numbers what is currently set by judgment:
 6. Exit engine value: scale-half-at-1R + trail(21 EMA, floor breakeven) +
    60-min time stop on losers + 15:30 hard exit — vs. fixed-target exits.
 7. Session windows: is the 12:00–13:00 haircut and 9:45–15:15 entry window right?
+8. Transition-flag override (added 2026-12-08, from Saty's three-phase
+   reversal ladder — see the "Phase ladder" section in the study and
+   Vomy_SPEC.md): the regime gate votes on morning stats, so it lags at
+   intraday reversals and haircuts the first flag after a trend transition
+   (3m Vomy/iVomy) to fade-regime weights at what may be the best momentum
+   entry of the day. Test: re-weight FLAG setups to trend weights when they
+   fire within ~60 bars of a Vomy/iVomy whose direction matches, vs. the
+   plain regime gate. Also score, around transitions only: entry on the
+   cross bar vs. anticipatory level reclaim vs. first pullback to the 3m 21
+   (ribbon freshly stacked); and score PO ±100 re-cross (phase-1) entries
+   against a 21-EMA mean target instead of trend targets — they are a
+   different trade and must not be condemned as failed reversals.
 
 Deliverable: a report (win rate / avg R / expectancy / max drawdown / trades
 per day, overall and per tag x regime x score-bucket), plus recommended input

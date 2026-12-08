@@ -135,3 +135,48 @@ pullback holds), not predicted.
    of proof is on the Vomy.
 3. Only if positive in both walk-forward halves: alert wiring, smallest
    size, same discipline as V13.23's promotion process.
+
+---
+
+## Addendum (Dec 8 2026 stream): the three-phase reversal ladder
+
+Saty's own framing, with an annotated SPX chart (Dec 8) as reference trade
+#4. Wyckoff cycle: markup/markdown → equilibrium (accumulation/
+distribution) → reversal in **three enterable phases**, hardest first:
+
+1. **Mean reversion** — PO re-crosses ±100. Often it is ONLY a mean
+   reversion ("that reversal may not actually fully turn into a reversal"),
+   so phase-1 entries target the 21 EMA, never trend targets. Qualifier
+   from his chart: price LL/HH on the retest while the PO holds a higher
+   low / lower high ("divergence and/or accumulation"), after an
+   equilibrium stretch.
+2. **Trend transition** — the Vomy/iVomy. Entry forms, now three:
+   (a) cross bar, (b) anticipatory level reclaim, (c) **first pullback to
+   the 3m 21 with the 8/13/21 freshly stacked** ("ribbon flipped green") —
+   his stated transition entry. Second pullback = the momentum entry.
+   Entries live on the trading TF; higher TFs grant permission only.
+3. **New trend** — ribbon stacked including the **intraday 48 EMA** (his
+   21-reclaim → pullback holds → 48 break → flag sequence makes the 48 the
+   phase-2→3 boundary). His "full first trend entry" is V13's existing
+   FLAG setup — the ladder terminates in a signal family V13 already
+   detects, so the engine's job is phases 1–2 plus context.
+
+**Fractal filter amendment:** the 10m-only veto has now rejected two of
+his reference trades at turns (Dec 3 gap reclaim, Dec 8 iVomy) while
+correctly killing 11/14 with-trend counter-fires. His actual check is a
+stack read ("what's above me — the 10-minute, the 30-minute, the hourly"),
+not a single-TF veto. Keep the veto, and mark separately any vetoed
+Vomy with a confirmed phase 1 behind it (white dot in the study); the
+probe compares both populations and should test a graded stack score with
+a phase-1 softening at turns.
+
+**V13 scoring implication** (research → BACKTEST_HANDOFF question 8): the
+regime gate lags at turns, haircutting the post-transition flag to fade
+weights at the best momentum moment of the day. The candidate fix — flag
+within ~60 bars of a matching-direction Vomy/iVomy gets trend weights —
+changes scores, so it waits for the backtest.
+
+Implemented in SPX_Pulse_V13.ts as the research-only "Phase ladder"
+section (Dec 8 2026): phase state label, orange divergence dots, cyan/
+magenta first-pullback dots, green/red transition-flag squares, white
+fractal-override dots. No alerts, no score contribution.

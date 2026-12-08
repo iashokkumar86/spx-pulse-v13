@@ -927,3 +927,132 @@ AddLabel(showMeanReversionDots and (phase > 100 or phase < -100),
     "PO " + AsText(Round(phase, 0)) + " EXTREME - stretched " +
     (if phase > 100 then "up" else "down") + ", watch for MR re-cross",
     Color.YELLOW);
+
+# ============ Phase ladder (Saty three-phase reversal - research) ============
+# Dec 8 2026 stream + his annotated SPX chart. Wyckoff: big move ->
+# equilibrium (accumulation/distribution) -> reversal in three enterable
+# phases:
+#   1 MEAN REVERSION  PO re-crosses +/-100 (yellow dots above); QUALIFIED
+#     when the re-cross follows a price LL/HH while the PO holds a higher
+#     low / lower high ("divergence and/or accumulation") - orange dot.
+#   2 TRANSITION      the Vomy/iVomy ribbon cut. His transition entry is the
+#     FIRST pullback that holds the 3m 21 with the 8/13/21 freshly stacked
+#     (ribbon "flipped green") - small cyan/magenta dot.
+#   3 NEW TREND       full ribbon stacked incl. the 48. His "full first
+#     trend entry" is V13's own FLAG setup; a flag inside ~60 bars of a
+#     transition gets a TRANSITION FLAG square, because the regime gate
+#     votes on morning stats and likely underscores it at turns
+#     (BACKTEST_HANDOFF question 8).
+# White dot: Vomy/iVomy VETOED by the 10m fractal filter while phase 1 is
+# confirmed behind it. The filter is structurally late at turns - it would
+# have rejected Saty's own Dec 8 reference iVomy - so the probe needs both
+# populations. Labels and markers only: no Alert(), no score contribution.
+
+input showPhaseLadder = yes;
+
+# -- phase-1 divergence qualifier --
+def plBelow = phase < -100;
+def plAbove = phase > 100;
+def plTroughPO = if plBelow and !plBelow[1] then phase
+                 else if plBelow then Min(plTroughPO[1], phase) else plTroughPO[1];
+def plTroughPx = if plBelow and !plBelow[1] then low
+                 else if plBelow then Min(plTroughPx[1], low) else plTroughPx[1];
+def plPeakPO = if plAbove and !plAbove[1] then phase
+               else if plAbove then Max(plPeakPO[1], phase) else plPeakPO[1];
+def plPeakPx = if plAbove and !plAbove[1] then high
+               else if plAbove then Max(plPeakPx[1], high) else plPeakPx[1];
+def plXUp = phase crosses above -100;
+def plXDn = phase crosses below 100;
+def plLastTroughPO = CompoundValue(1, if plXUp then plTroughPO else plLastTroughPO[1], 0);
+def plLastTroughPx = CompoundValue(1, if plXUp then plTroughPx else plLastTroughPx[1], 0);
+def plLastPeakPO = CompoundValue(1, if plXDn then plPeakPO else plLastPeakPO[1], 0);
+def plLastPeakPx = CompoundValue(1, if plXDn then plPeakPx else plLastPeakPx[1], 0);
+def plBarsXUp = if plXUp then 0 else plBarsXUp[1] + 1;
+def plBarsXDn = if plXDn then 0 else plBarsXDn[1] + 1;
+# divergence: this re-cross vs the previous one, within 60 bars (3 hours)
+def plBullDiv = plXUp and plBarsXUp[1] <= 60 and plLastTroughPx[1] > 0 and
+    plTroughPx < plLastTroughPx[1] and plTroughPO > plLastTroughPO[1];
+def plBearDiv = plXDn and plBarsXDn[1] <= 60 and plLastPeakPx[1] > 0 and
+    plPeakPx > plLastPeakPx[1] and plPeakPO < plLastPeakPO[1];
+
+plot PLDivUp = if showPhaseLadder and plBullDiv then low - phaseATR * 0.4 else Double.NaN;
+PLDivUp.SetPaintingStrategy(PaintingStrategy.POINTS);
+PLDivUp.SetDefaultColor(Color.ORANGE);
+PLDivUp.SetLineWeight(4);
+plot PLDivDn = if showPhaseLadder and plBearDiv then high + phaseATR * 0.4 else Double.NaN;
+PLDivDn.SetPaintingStrategy(PaintingStrategy.POINTS);
+PLDivDn.SetDefaultColor(Color.ORANGE);
+PLDivDn.SetLineWeight(4);
+
+# -- recency counters --
+def plBarsIV = if ivomySig then 0 else plBarsIV[1] + 1;
+def plBarsV = if vomySig then 0 else plBarsV[1] + 1;
+def plBarsDivUp = if plBullDiv then 0 else plBarsDivUp[1] + 1;
+def plBarsDivDn = if plBearDiv then 0 else plBarsDivDn[1] + 1;
+
+# -- ladder state label --
+def plState = if bullRibbon then 3 else if bearRibbon then -3
+    else if plBarsIV <= 25 then 2 else if plBarsV <= 25 then -2
+    else if plBarsXUp <= 20 then 1 else if plBarsXDn <= 20 then -1 else 0;
+AddLabel(showPhaseLadder and plState != 0,
+    "PHASE: " +
+    (if plState == 3 then "NEW TREND UP"
+     else if plState == -3 then "NEW TREND DOWN"
+     else if plState == 2 then "TRANSITION UP (iVomy)"
+     else if plState == -2 then "TRANSITION DOWN (Vomy)"
+     else if plState == 1 then "MEAN-REV UP"
+     else "MEAN-REV DOWN"),
+    if plState == 3 then Color.GREEN
+    else if plState == -3 then Color.RED
+    else if plState == 2 then Color.CYAN
+    else if plState == -2 then Color.MAGENTA
+    else Color.YELLOW);
+
+# -- transition entry (c): first pullback holding the 3m 21, ribbon flipped --
+def plStackUp = ema8 > ema13 and ema13 > ema21;
+def plStackDn = ema8 < ema13 and ema13 < ema21;
+def plPBUpRaw = plBarsIV > 0 and plBarsIV <= 25 and plStackUp and
+    low <= ema21 + tolerance and close > ema21 and close > open;
+def plPBDnRaw = plBarsV > 0 and plBarsV <= 25 and plStackDn and
+    high >= ema21 - tolerance and close < ema21 and close < open;
+def plPBUpDone = if ivomySig then 0 else if plPBUpRaw then 1 else plPBUpDone[1];
+def plPBDnDone = if vomySig then 0 else if plPBDnRaw then 1 else plPBDnDone[1];
+
+plot PLPullbackUp = if showPhaseLadder and plPBUpRaw and !plPBUpDone[1]
+    then low - phaseATR * 0.25 else Double.NaN;
+PLPullbackUp.SetPaintingStrategy(PaintingStrategy.POINTS);
+PLPullbackUp.SetDefaultColor(Color.CYAN);
+PLPullbackUp.SetLineWeight(3);
+plot PLPullbackDn = if showPhaseLadder and plPBDnRaw and !plPBDnDone[1]
+    then high + phaseATR * 0.25 else Double.NaN;
+PLPullbackDn.SetPaintingStrategy(PaintingStrategy.POINTS);
+PLPullbackDn.SetDefaultColor(Color.MAGENTA);
+PLPullbackDn.SetLineWeight(3);
+
+# -- phase-3 entry: flag soon after a transition --
+def plTFlagUp = flagCallSetup and plBarsIV <= 60;
+def plTFlagDn = flagPutSetup and plBarsV <= 60;
+plot PLTransFlagUp = if showPhaseLadder and plTFlagUp
+    then low - phaseATR * 0.35 else Double.NaN;
+PLTransFlagUp.SetPaintingStrategy(PaintingStrategy.SQUARES);
+PLTransFlagUp.SetDefaultColor(Color.GREEN);
+PLTransFlagUp.SetLineWeight(3);
+plot PLTransFlagDn = if showPhaseLadder and plTFlagDn
+    then high + phaseATR * 0.35 else Double.NaN;
+PLTransFlagDn.SetPaintingStrategy(PaintingStrategy.SQUARES);
+PLTransFlagDn.SetDefaultColor(Color.RED);
+PLTransFlagDn.SetLineWeight(3);
+AddLabel(showPhaseLadder and (plTFlagUp or plTFlagDn),
+    "TRANSITION FLAG - regime gate may underscore (handoff Q8)", Color.WHITE);
+
+# -- fractal-vetoed Vomy with confirmed phase 1 behind it --
+plot PLOverrideUp = if showPhaseLadder and ivomyRaw and vmyStack10Dn and
+    plBarsDivUp <= 40 then low - phaseATR * 0.15 else Double.NaN;
+PLOverrideUp.SetPaintingStrategy(PaintingStrategy.POINTS);
+PLOverrideUp.SetDefaultColor(Color.WHITE);
+PLOverrideUp.SetLineWeight(4);
+plot PLOverrideDn = if showPhaseLadder and vomyRaw and vmyStack10Up and
+    plBarsDivDn <= 40 then high + phaseATR * 0.15 else Double.NaN;
+PLOverrideDn.SetPaintingStrategy(PaintingStrategy.POINTS);
+PLOverrideDn.SetDefaultColor(Color.WHITE);
+PLOverrideDn.SetLineWeight(4);
