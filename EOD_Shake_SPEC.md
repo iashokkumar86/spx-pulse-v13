@@ -77,7 +77,10 @@ watchlist answers "is there a board to kill and which strikes hold premium."
 3. **If validated — wire into `SPX_Pulse_V13_live.pine`:** same detector,
    gated on the virtual-position day P&L ≥ 0 (automates "profits only"),
    emitting EOD FADE alerts through the existing single-alert channel.
-   V13's own 15:15/15:30 discipline is untouched; EOD alerts never touch the
+   (Note: V13.25/V13.27, merged Dec 8, removed the 15:30 hard-exit alert
+   and the 15:15 entry cutoff at the user's direction — unvalidated past
+   15:30 per the V13.25 comment — so the EOD module no longer contradicts
+   a V13 rule; it must still never touch V13's scores.) EOD alerts never touch the
    virtual position or scores.
 4. **Data upgrade — DONE (`live/terrashade_board.py`):** TerraShade
    (https://terrashade.onrender.com, Ashok's GEX source) serves a free
