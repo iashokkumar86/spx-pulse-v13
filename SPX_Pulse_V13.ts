@@ -1,4 +1,4 @@
-# SPX Pulse V13.24 - Dynamic Regime-Aware 0DTE Decision Study for thinkorswim
+# SPX Pulse V13.28 - Dynamic Regime-Aware 0DTE Decision Study for thinkorswim
 # RUN ON: SPX, 3-min, 20 days, EXTENDED HOURS OFF.
 # Decision-support study only. It does not place orders.
 # Designed for an SPX 3-minute RTH chart with 10-minute confirmation.
@@ -63,6 +63,9 @@ input eventLockout = no;
 input dailyRiskLockout = no;
 input showEMBands = no;         # EM still used in scoring; lines hidden
 input showCamarilla = no;       # enable when trading range days off these levels
+input showATRLevels = yes;      # V13.28: Saty-style ATR levels off PDC (display only)
+input atrTriggerPct = 0.236;    # trigger distance as a fraction of the daily ATR
+input showATRFibs = no;         # adds the +-38.2/50/78.6% intermediate rungs
 input showOpeningRange = yes;
 input showRibbon = no;          # off by default: duplicates the Saty ribbon
 input showTradeManagement = yes;
@@ -364,7 +367,10 @@ def regime =
     else 0;
 
 # ================= MODULE 7: Session windows =================
-def eligibleTime = SecondsFromTime(0945) >= 0 and SecondsTillTime(1515) > 0;
+# V13.27: afternoon entry cutoff removed at the user's direction (was 15:15;
+# NOT backtest validated - late entries tested weak and cannot complete the
+# 60-min time stop). Entries now allowed from 9:45 ET until the close.
+def eligibleTime = SecondsFromTime(0945) >= 0 and SecondsTillTime(1600) > 0;
 def lunch = SecondsFromTime(1200) >= 0 and SecondsTillTime(1300) > 0;
 def exitWindow = SecondsFromTime(1530) >= 0;
 def sessionMult = if !eligibleTime then 0
@@ -700,8 +706,61 @@ CamarillaS4.SetStyle(Curve.SHORT_DASH);
 
 plot PriorDayClose = pdc;
 
+# ========== V13.28: Saty-style ATR levels (ported from "ATR Levels [Saty x
+# MMT]" Pine, by request). PDC +/- ratio x daily Wilder ATR(14): trigger at
+# +-23.6%, golden gate at +-61.8%, targets at +-1 ATR, optional fib rungs.
+# DISPLAY ONLY - these levels do NOT join the nearest-S/R stack, so signals,
+# stops and targets are unchanged. Wiring them into the stack is a semantic
+# change that goes through the Pine backtest first. Note: our priorATR is
+# computed from RTH daily bars; Saty's Pine uses the extended session, so
+# values can differ from his chart by a fraction of a point.
+plot ATRUpperTrigger = if showATRLevels then pdc + atrTriggerPct * priorATR else Double.NaN;
+plot ATRLowerTrigger = if showATRLevels then pdc - atrTriggerPct * priorATR else Double.NaN;
+plot ATRUpperGate = if showATRLevels then pdc + 0.618 * priorATR else Double.NaN;
+plot ATRLowerGate = if showATRLevels then pdc - 0.618 * priorATR else Double.NaN;
+plot ATRUpperTarget = if showATRLevels then pdc + priorATR else Double.NaN;
+plot ATRLowerTarget = if showATRLevels then pdc - priorATR else Double.NaN;
+ATRUpperTrigger.SetDefaultColor(Color.CYAN);
+ATRLowerTrigger.SetDefaultColor(Color.YELLOW);
+ATRUpperTrigger.SetStyle(Curve.SHORT_DASH);
+ATRLowerTrigger.SetStyle(Curve.SHORT_DASH);
+ATRUpperGate.SetDefaultColor(Color.PLUM);
+ATRLowerGate.SetDefaultColor(Color.PLUM);
+ATRUpperGate.SetStyle(Curve.MEDIUM_DASH);
+ATRLowerGate.SetStyle(Curve.MEDIUM_DASH);
+ATRUpperGate.SetLineWeight(2);
+ATRLowerGate.SetLineWeight(2);
+ATRUpperTarget.SetDefaultColor(Color.WHITE);
+ATRLowerTarget.SetDefaultColor(Color.WHITE);
+ATRUpperTarget.SetStyle(Curve.LONG_DASH);
+ATRLowerTarget.SetStyle(Curve.LONG_DASH);
+plot ATRFibUp382 = if showATRLevels and showATRFibs then pdc + 0.382 * priorATR else Double.NaN;
+plot ATRFibDn382 = if showATRLevels and showATRFibs then pdc - 0.382 * priorATR else Double.NaN;
+plot ATRFibUp500 = if showATRLevels and showATRFibs then pdc + 0.5 * priorATR else Double.NaN;
+plot ATRFibDn500 = if showATRLevels and showATRFibs then pdc - 0.5 * priorATR else Double.NaN;
+plot ATRFibUp786 = if showATRLevels and showATRFibs then pdc + 0.786 * priorATR else Double.NaN;
+plot ATRFibDn786 = if showATRLevels and showATRFibs then pdc - 0.786 * priorATR else Double.NaN;
+ATRFibUp382.SetDefaultColor(Color.GRAY);
+ATRFibDn382.SetDefaultColor(Color.GRAY);
+ATRFibUp500.SetDefaultColor(Color.GRAY);
+ATRFibDn500.SetDefaultColor(Color.GRAY);
+ATRFibUp786.SetDefaultColor(Color.GRAY);
+ATRFibDn786.SetDefaultColor(Color.GRAY);
+ATRFibUp382.SetStyle(Curve.POINTS);
+ATRFibDn382.SetStyle(Curve.POINTS);
+ATRFibUp500.SetStyle(Curve.POINTS);
+ATRFibDn500.SetStyle(Curve.POINTS);
+ATRFibUp786.SetStyle(Curve.POINTS);
+ATRFibDn786.SetStyle(Curve.POINTS);
+
 # Name tags on the right edge so each V13 level is identifiable at a glance.
 def lastBar = IsNaN(close[-1]);
+AddChartBubble(lastBar and showATRLevels, pdc + atrTriggerPct * priorATR, "+T", Color.CYAN, yes);
+AddChartBubble(lastBar and showATRLevels, pdc - atrTriggerPct * priorATR, "-T", Color.YELLOW, no);
+AddChartBubble(lastBar and showATRLevels, pdc + 0.618 * priorATR, "GG+", Color.PLUM, yes);
+AddChartBubble(lastBar and showATRLevels, pdc - 0.618 * priorATR, "GG-", Color.PLUM, no);
+AddChartBubble(lastBar and showATRLevels, pdc + priorATR, "+1ATR", Color.WHITE, yes);
+AddChartBubble(lastBar and showATRLevels, pdc - priorATR, "-1ATR", Color.WHITE, no);
 AddChartBubble(lastBar and showOpeningRange and orComplete, orHigh, "ORH", Color.ORANGE, yes);
 AddChartBubble(lastBar and showOpeningRange and orComplete, orLow, "ORL", Color.PINK, no);
 AddChartBubble(lastBar, pdh, "PDH", Color.LIGHT_RED, yes);
@@ -726,59 +785,52 @@ AddChartBubble(TradePut, high,
      else " TREND") + " " + Round(putRR[1], 1) + "R",
     Color.MAGENTA, yes);
 
-AddLabel(yes, "V13.24", Color.GRAY);
+# Warnings only appear when something is actually wrong.
 AddLabel(GetSymbol() != "SPX", "CHART IS " + GetSymbol() + " - GEX/level inputs are SPX-scale", Color.DARK_ORANGE);
 # Extended-hours bars corrupt every session window, EMA and rolling range.
 def ethBar = SecondsFromTime(0930) < 0 or SecondsFromTime(1615) >= 0;
 def seenETH = CompoundValue(1, seenETH[1] or (ethBar and !IsNaN(close)), 0);
 AddLabel(seenETH, "EXTENDED HOURS ON - disable ETH on this chart", Color.RED);
-# Live health of every cross-symbol input the setups depend on. If any
-# reads N/A the candidate engine is running blind - that is the bug.
 AddLabel(showDiagnosticMarkers,
     "DATA: SPX-TWAP mode (SPY removed - delayed feed)" +
     (if aboveVWAPProxy then " >VWAP" else " <VWAP") +
     " | VIX " + (if IsNaN(vixClose) then "N/A!" else "" + Round(vixClose, 2)),
     if IsNaN(vixClose) then Color.RED else Color.DARK_GRAY);
+
+# V13.25 label slimming: the whole day context lives in ONE chip -
+# regime / gap / EM used - colored by regime. Everything the chart already
+# draws (OR, S/R, levels) no longer repeats as a label; OR/S/R numbers moved
+# to diagnostics. The static GEX / SPXW reminders are retired (playbook).
 AddLabel(showContextLabels,
-    if regime == 1 then "REGIME: TREND UP"
-    else if regime == 2 then "REGIME: TREND DOWN"
-    else if regime == 3 then "REGIME: RANGE"
-    else "REGIME: UNDECIDED",
+    (if regime == 1 then "TREND UP"
+     else if regime == 2 then "TREND DOWN"
+     else if regime == 3 then "RANGE"
+     else "UNDECIDED") +
+    " · gap " + Round(gapPct, 2) + "%" +
+    (if gapAndGoUp or gapAndGoDown then " go" else if gapFadeAlive then " fade"
+     else if gapLarge then " go-dead" else "") +
+    " · EM " + Round(100 * emUsed, 0) + "%",
     if regime == 1 then Color.GREEN
     else if regime == 2 then Color.RED
     else if regime == 3 then Color.ORANGE
     else Color.GRAY);
-AddLabel(showContextLabels,
-    "GAP " + (if gapUp then "UP " else if gapDown then "DOWN " else "FLAT ") +
-    Round(gapPct, 2) + "% " +
-    (if gapLarge then "LARGE(go)" else if gapMedium then "MED" else "MICRO(fade)") +
-    " fill " + Round(100 * gapFillProgress, 0) + "%",
-    if gapAndGoUp then Color.GREEN else if gapAndGoDown then Color.RED
-    else if gapFadeAlive then Color.ORANGE else Color.GRAY);
-AddLabel(showContextLabels and orComplete,
+AddLabel(showDiagnosticMarkers and orComplete,
     "OR " + Round(orLow, 0) + "-" + Round(orHigh, 0) +
-    (if brokeUpToday then " BROKE UP" else if brokeDownToday then " BROKE DN" else " INSIDE"),
-    if brokeUpToday then Color.GREEN else if brokeDownToday then Color.RED else Color.GRAY);
-AddLabel(showContextLabels,
-    "EM " + Round(emPts, 0) + "pts · used " + Round(100 * emUsed, 0) + "%",
-    if AbsValue(emUsed) > 0.85 then Color.RED else Color.GRAY);
-AddLabel(showContextLabels,
-    "S " + Round(nearestSupport, 0) + " / R " + Round(nearestResistance, 0),
+    (if brokeUpToday then " BROKE UP" else if brokeDownToday then " BROKE DN" else " INSIDE") +
+    " | S " + Round(nearestSupport, 0) + " / R " + Round(nearestResistance, 0),
     Color.LIGHT_GRAY);
-AddLabel(showContextLabels and exitWindow, "EXIT BY 15:30 — GAMMA HOUR", Color.RED);
-AddLabel(showContextLabels and lunch, "LUNCH — REDUCED SIZE/SCORE", Color.DARK_ORANGE);
+AddLabel(showContextLabels and exitWindow, "GAMMA HOUR", Color.RED);
+AddLabel(showContextLabels and lunch, "LUNCH", Color.DARK_ORANGE);
 AddLabel(showLabels,
-    if lockoutCondition then "V13 LOCKED OUT"
-    else if TradeCall then "V13 TRADE CALL · " + callScore[1]
-    else if TradePut then "V13 TRADE PUT · " + putScore[1]
-    else "V13 WAIT · CALL " + callScore + " / PUT " + putScore + " · need " + effMinScore,
+    "V13.28 · " +
+    (if lockoutCondition then "LOCKED OUT"
+     else if TradeCall then "TRADE CALL · " + callScore[1]
+     else if TradePut then "TRADE PUT · " + putScore[1]
+     else "WAIT · C " + callScore + " / P " + putScore + " · need " + effMinScore),
     if lockoutCondition then Color.RED
     else if TradeCall then Color.CYAN
     else if TradePut then Color.MAGENTA
     else Color.GRAY);
-AddLabel(showContextLabels and !useManualGEX, "GEX NOT INCLUDED", Color.DARK_GRAY);
-AddLabel(showContextLabels and useManualGEX, "GEX MANUAL", Color.ORANGE);
-AddLabel(showContextLabels, "VERIFY SPXW SPREAD · DELTA · OI · EVENT RISK", Color.YELLOW);
 
 AddChartBubble(showDiagnosticMarkers and IsNaN(close[-1]), close,
     "V13 | regime " + regime + " | C " + callScore + " P " + putScore +
@@ -805,12 +857,20 @@ AddLabel(showDiagnosticMarkers and !adrOK,
 # ~2.3 sessions on a 3-min chart; close[-300] is NaN only within the last
 # 300 bars of the chart (fixed index - thinkorswim needs a constant here).
 def isRecentBar = IsNaN(close[-300]);
+# Bubble shows every gate, not just the score, so a non-converting candidate
+# explains itself: score/need, the printed R:R (x = fails the minRewardRisk
+# gate), rG x = regime gate (incl. the 2-0 lean) blocks this side, and the
+# reminder that the arrow still needs next-bar follow-through.
 AddChartBubble(showDiagnosticMarkers and isRecentBar and callCandidate,
-               low - phaseATR * .3, callScore + "/" + effMinScore,
-               if callScore >= effMinScore then Color.CYAN else Color.DARK_GRAY, no);
+               low - phaseATR * .3,
+               callScore + "/" + effMinScore + " · " + Round(callRR, 1) + "R" +
+               (if !callRROK then "x" else "") + (if !callRegimeOK then " rGx" else ""),
+               if callScore >= effMinScore and callRROK and callRegimeOK then Color.CYAN else Color.DARK_GRAY, no);
 AddChartBubble(showDiagnosticMarkers and isRecentBar and putCandidate,
-               high + phaseATR * .3, putScore + "/" + effMinScore,
-               if putScore >= effMinScore then Color.MAGENTA else Color.DARK_GRAY, yes);
+               high + phaseATR * .3,
+               putScore + "/" + effMinScore + " · " + Round(putRR, 1) + "R" +
+               (if !putRROK then "x" else "") + (if !putRegimeOK then " rGx" else ""),
+               if putScore >= effMinScore and putRROK and putRegimeOK then Color.MAGENTA else Color.DARK_GRAY, yes);
 
 plot RawCallCandidate = if showDiagnosticMarkers and callCandidate then low - phaseATR * .08 else Double.NaN;
 plot RawPutCandidate = if showDiagnosticMarkers and putCandidate then high + phaseATR * .08 else Double.NaN;
@@ -834,9 +894,10 @@ Alert(enableAlerts and TradePut,
 Alert(enableAlerts and timeStop,
       "SPX PULSE V13 TIME STOP - 60 min in trade, theta is winning",
       Alert.BAR, Sound.Ring);
-Alert(enableAlerts and exitWindow and !exitWindow[1],
-      "SPX PULSE V13 - 15:30 hard exit window",
-      Alert.BAR, Sound.Ring);
+# V13.25: 15:30 hard-exit alert removed at the user's direction. NOT backtest
+# validated - the 2016-2026 runs only measured holds UP TO 15:30 (those were
+# net positive); behavior from 15:30 to the close is untested. The context
+# label below still marks the gamma hour for awareness.
 
 # ================= Vomy watch (research overlay - NO alerts) =================
 # Saty-derived Vomy/iVomy reversal markers per Vomy_SPEC.md, folded into V13
