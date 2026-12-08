@@ -33,6 +33,17 @@ numbers what is currently set by judgment:
    (ribbon freshly stacked); and score PO ±100 re-cross (phase-1) entries
    against a 21-EMA mean target instead of trend targets — they are a
    different trade and must not be condemned as failed reversals.
+   Two sub-questions from the Dec 8 live misses (12:45 and 13:55 flags,
+   both post-iVomy, neither alerted):
+   a. Flag staleness: the 4–15-bar window rejects consolidations that
+      grind 17–20 bars on the 3m — Saty's "flag into the ribbon" often
+      does. Test widening the window (e.g. 4–25) overall and
+      post-transition only.
+   b. Nearest-level R:R cap at turns: the 12:45 break died on R:R
+      because the target was capped at a level 5 pts overhead that the
+      new trend then ran straight through. Test: post-transition flags
+      measured to the SECOND opposing level (or measured-move), vs. the
+      chase risk that cap exists to prevent.
 
 Deliverable: a report (win rate / avg R / expectancy / max drawdown / trades
 per day, overall and per tag x regime x score-bucket), plus recommended input
