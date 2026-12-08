@@ -180,3 +180,12 @@ Implemented in SPX_Pulse_V13.ts as the research-only "Phase ladder"
 section (Dec 8 2026): phase state label, orange divergence dots, cyan/
 magenta first-pullback dots, green/red transition-flag squares, white
 fractal-override dots. No alerts, no score contribution.
+
+**Dec 8 Discord addendum — the full entry list, Saty's own words:**
+"Divergence / accumulation, next higher low, First 21 hold pullback, 2nd
+21 pullback, flag break all ok." Adds entry (d), **next higher low**: after
+a qualified divergence, the first swing low holding above the divergence
+low (mirror for shorts), enterable BEFORE the ribbon cut; the Vomy is then
+confirmation, invalidation = the divergence extreme breaks. "All ok" = the
+five entries are earlier-riskier to later-safer slices of one reversal,
+scored separately in the probe, not ranked. Light-orange dots in the study.

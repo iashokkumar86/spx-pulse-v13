@@ -996,6 +996,8 @@ AddLabel(showMeanReversionDots and (phase > 100 or phase < -100),
 #   1 MEAN REVERSION  PO re-crosses +/-100 (yellow dots above); QUALIFIED
 #     when the re-cross follows a price LL/HH while the PO holds a higher
 #     low / lower high ("divergence and/or accumulation") - orange dot.
+#     Entry (d) "next higher low": first swing low above the divergence
+#     low (light-orange dot) - enterable before the ribbon cut.
 #   2 TRANSITION      the Vomy/iVomy ribbon cut. His transition entry is the
 #     FIRST pullback that holds the 3m 21 with the 8/13/21 freshly stacked
 #     (ribbon "flipped green") - small cyan/magenta dot.
@@ -1068,6 +1070,31 @@ AddLabel(showPhaseLadder and plState != 0,
     else if plState == 2 then Color.CYAN
     else if plState == -2 then Color.MAGENTA
     else Color.YELLOW);
+
+# -- entry (d): "next higher low" (Dec 8 Discord) - after a qualified
+#    phase-1 divergence, the first swing low holding ABOVE the divergence
+#    low (lower high below the divergence high, for shorts) is enterable
+#    BEFORE any ribbon cut; the Vomy is then confirmation. Invalidation =
+#    the divergence extreme breaks. Light-orange dot, one per divergence. --
+def plDivLo = CompoundValue(1, if plBullDiv then plTroughPx else plDivLo[1], 0);
+def plDivHi = CompoundValue(1, if plBearDiv then plPeakPx else plDivHi[1], 999999);
+def plSwingLo = low[1] < low[2] and low[1] < low and low[1] > plDivLo;
+def plSwingHi = high[1] > high[2] and high[1] > high and high[1] < plDivHi;
+def plHLRaw = plBarsDivUp >= 3 and plBarsDivUp <= 40 and plSwingLo;
+def plLHRaw = plBarsDivDn >= 3 and plBarsDivDn <= 40 and plSwingHi;
+def plHLDone = if plBullDiv then 0 else if plHLRaw then 1 else plHLDone[1];
+def plLHDone = if plBearDiv then 0 else if plLHRaw then 1 else plLHDone[1];
+
+plot PLHigherLow = if showPhaseLadder and plHLRaw and !plHLDone[1]
+    then low - phaseATR * 0.3 else Double.NaN;
+PLHigherLow.SetPaintingStrategy(PaintingStrategy.POINTS);
+PLHigherLow.SetDefaultColor(Color.LIGHT_ORANGE);
+PLHigherLow.SetLineWeight(3);
+plot PLLowerHigh = if showPhaseLadder and plLHRaw and !plLHDone[1]
+    then high + phaseATR * 0.3 else Double.NaN;
+PLLowerHigh.SetPaintingStrategy(PaintingStrategy.POINTS);
+PLLowerHigh.SetDefaultColor(Color.LIGHT_ORANGE);
+PLLowerHigh.SetLineWeight(3);
 
 # -- transition entry (c): first pullback holding the 3m 21, ribbon flipped --
 def plStackUp = ema8 > ema13 and ema13 > ema21;
