@@ -1,7 +1,13 @@
-# SPX Pulse V13.29 - Dynamic Regime-Aware 0DTE Decision Study for thinkorswim
+# SPX Pulse V13.30 - Dynamic Regime-Aware 0DTE Decision Study for thinkorswim
+# V13.30 (USER-DIRECTED, NOT BACKTEST VALIDATED - user declined a backtest):
+# transition flags feed scoring. A flag within transFlagBars (60) of a
+# matching 3m Vomy/iVomy gets full trend setup weight (30) regardless of
+# the regime vote, keeps full score through lunch, and its flag window
+# extends 15 -> 25 bars. Motivated by the two missed Dec 8 flags (12:45,
+# 13:55). Everything else = V13.28 logic.
 # V13.29: research-only overlays, no decision-logic change - Vomy watch,
 # Saty three-phase ladder (divergence, higher-low, 21-pullback, transition
-# flag markers), EOD/phase labels. Signals, scores and alerts = V13.28.
+# flag markers), EOD/phase labels.
 # RUN ON: SPX, 3-min, 20 days, EXTENDED HOURS OFF.
 # Decision-support study only. It does not place orders.
 # Designed for an SPX 3-minute RTH chart with 10-minute confirmation.
@@ -117,6 +123,54 @@ def bull10 = ema8_10 > ema13_10 and ema13_10 > ema21_10 and ema21_10 > ema48_10;
 def bear10 = ema8_10 < ema13_10 and ema13_10 < ema21_10 and ema21_10 < ema48_10;
 def bullRegimeTrend = bullRibbon and (!useTenMinuteConfirmation or bull10);
 def bearRegimeTrend = bearRibbon and (!useTenMinuteConfirmation or bear10);
+
+# ---- Vomy/iVomy detection (defs up here so scoring can see transition
+# recency; plots and labels stay in the Vomy watch section below).
+# Calibration Dec 3 2026: 0.5 ATR / 4 bars / 6-bar window. ----
+input showVomyMarkers = yes;
+input vomyStretchATR = 0.5;    # ribbon spread threshold, in ATR(14)
+input vomyMinStretchBars = 4;  # bars price must hold beyond the far EMA
+input vomyCrossWindow = 6;     # bars from ribbon re-entry to full cross
+input showVomyRejected = no;   # also mark patterns the fractal filter rejects
+
+def vmySpreadOK = AbsValue(ema8 - ema21) >= vomyStretchATR * phaseATR;
+def vmyFarUp = Max(ema8, Max(ema13, ema21));
+def vmyFarDn = Min(ema8, Min(ema13, ema21));
+def vmyAboveAll = close > ema8 and close > ema13 and close > ema21;
+def vmyBelowAll = close < ema8 and close < ema13 and close < ema21;
+def vmyUpBars = if close > vmyFarUp then vmyUpBars[1] + 1 else 0;
+def vmyDnBars = if close < vmyFarDn then vmyDnBars[1] + 1 else 0;
+def vmyStretchUp = vmyUpBars >= vomyMinStretchBars and vmySpreadOK;
+def vmyStretchDn = vmyDnBars >= vomyMinStretchBars and vmySpreadOK;
+
+def vmyArmDn = if vmyStretchUp[1] and !vmyStretchUp and !vmyBelowAll then vomyCrossWindow
+               else if vmyArmDn[1] > 0 and !vmyBelowAll and !vmyStretchUp then vmyArmDn[1] - 1
+               else 0;
+def vmyArmUp = if vmyStretchDn[1] and !vmyStretchDn and !vmyAboveAll then vomyCrossWindow
+               else if vmyArmUp[1] > 0 and !vmyAboveAll and !vmyStretchDn then vmyArmUp[1] - 1
+               else 0;
+
+def vomyRaw  = (vmyArmDn[1] > 0 or (vmyStretchUp[1] and !vmyStretchUp)) and vmyBelowAll;
+def ivomyRaw = (vmyArmUp[1] > 0 or (vmyStretchDn[1] and !vmyStretchDn)) and vmyAboveAll;
+
+# fractal filter: skip when the 10m 8/13/21 ribbon is cleanly stacked
+# against the signal (then it is a 10m pullback, not a reversal)
+def vmyStack10Up = ema8_10 > ema13_10 and ema13_10 > ema21_10;
+def vmyStack10Dn = ema8_10 < ema13_10 and ema13_10 < ema21_10;
+def vomySig  = vomyRaw  and !vmyStack10Up;
+def ivomySig = ivomyRaw and !vmyStack10Dn;
+
+# V13.30 (user-directed, NO backtest - user declined one): transition
+# recency feeds the scoring engine. A flag within transFlagBars of a
+# matching-direction Vomy/iVomy is a TRANSITION FLAG: it gets full trend
+# setup weight regardless of the (lagging) regime vote, keeps full score
+# through lunch, and its flag window extends 15 -> 25 bars. Motivated by
+# the two missed Dec 8 flags (12:45, 13:55). Unvalidated by construction.
+input transFlagBars = 60;      # bars a transition stays "fresh"
+def tfBarsIV = if ivomySig then 0 else tfBarsIV[1] + 1;
+def tfBarsV = if vomySig then 0 else tfBarsV[1] + 1;
+def transUp = tfBarsIV <= transFlagBars;
+def transDn = tfBarsV <= transFlagBars;
 
 # ---------------- Day-level data (no look-ahead: prior values use [1]) ----
 def dayHigh = high(period = AggregationPeriod.DAY);
@@ -310,8 +364,13 @@ def barsSinceImpUp = if impulseUp then 0 else barsSinceImpUp[1] + 1;
 def barsSinceImpDn = if impulseDn then 0 else barsSinceImpDn[1] + 1;
 def poleHtUp = poleTopRec - poleBotForUp;
 def poleHtDn = poleTopForDn - poleBotRec;
-def flagWindowUp = barsSinceImpUp >= 4 and barsSinceImpUp <= 15;
-def flagWindowDn = barsSinceImpDn >= 4 and barsSinceImpDn <= 15;
+# V13.30: after a matching transition the window extends to 25 bars -
+# Saty's "flag into the ribbon" can grind sideways 45+ min on the 3m
+# (the 13:55 Dec 8 flag ran ~18 bars and was stale under the 15 cap).
+def flagWindowUp = barsSinceImpUp >= 4 and
+    barsSinceImpUp <= (if transUp then 25 else 15);
+def flagWindowDn = barsSinceImpDn >= 4 and
+    barsSinceImpDn <= (if transDn then 25 else 15);
 def flagHoldsUp = flagWindowUp and
                   Lowest(low, 4) > poleTopRec - 0.5 * poleHtUp and
                   Highest(high, 4) - Lowest(low, 4) < 0.6 * poleHtUp;
@@ -379,6 +438,12 @@ def exitWindow = SecondsFromTime(1530) >= 0;
 def sessionMult = if !eligibleTime then 0
                   else if lunch then 0.85
                   else 1.0;
+# V13.30: a transition flag keeps full weight through lunch (the 12:45
+# Dec 8 flag broke inside the haircut window). Per side, flags only.
+def callSessionMult = if sessionMult > 0 and lunch and flagCallSetup and transUp
+                      then 1.0 else sessionMult;
+def putSessionMult = if sessionMult > 0 and lunch and flagPutSetup and transDn
+                     then 1.0 else sessionMult;
 def lockoutCondition = eventLockout or dailyRiskLockout or !eligibleTime;
 
 # ================= Setups (candidates) =================
@@ -455,12 +520,12 @@ def callSetupScore =
     Min(30, Max(Max(Max(if trendCall or breakoutCall then wTrendSetup else 0,
                         if momoCall then Max(0, wTrendSetup - 4) else 0),
                     if orbCallSetup then Min(30, wTrendSetup + orbBonus) else 0),
-                Max(if flagCallSetup then wTrendSetup else 0,
+                Max(if flagCallSetup then (if transUp then 30 else wTrendSetup) else 0,
                     if reversalCall or gapFadeCall then wFadeSetup else 0)));
 def putSetupScore =
     Min(30, Max(Max(if trendPut or breakoutPut then wTrendSetup else 0,
                     if orbPutSetup then Min(30, wTrendSetup + orbBonus) else 0),
-                Max(if flagPutSetup then wTrendSetup else 0,
+                Max(if flagPutSetup then (if transDn then 30 else wTrendSetup) else 0,
                     if reversalPut or gapFadePut then wFadeSetup else 0)));
 
 # Trend alignment (merged ribbon + phase, single bucket).
@@ -514,10 +579,10 @@ def putGEXScore = if useManualGEX and gammaFlip > 0 and close < gammaFlip and pu
 def callVolScore = if vixCallOK then 10 else 0;
 def putVolScore = if vixPutOK then 10 else 0;
 
-def callScore = Round(sessionMult * (nz(callSetupScore) + nz(callAlign * alignMult) +
+def callScore = Round(callSessionMult * (nz(callSetupScore) + nz(callAlign * alignMult) +
                 nz(callLocation) + nz(participationScore) + nz(callRoomScore) +
                 nz(callGEXScore) + nz(callVolScore)), 0);
-def putScore = Round(sessionMult * (nz(putSetupScore) + nz(putAlign * alignMult) +
+def putScore = Round(putSessionMult * (nz(putSetupScore) + nz(putAlign * alignMult) +
                nz(putLocation) + nz(participationScore) + nz(putRoomScore) +
                nz(putGEXScore) + nz(putVolScore)), 0);
 
@@ -915,39 +980,8 @@ Alert(enableAlerts and timeStop,
 # rejected 11/14 raw fires, all counter-trend. A gap-open reclaim (Dec 3) is
 # NOT a 3m Vomy - it confirms as a 10m iVomy only after the gap fills, so
 # the probe must also test an anticipatory level-reclaim entry.
-
-input showVomyMarkers = yes;
-input vomyStretchATR = 0.5;    # ribbon spread threshold, in ATR(14)
-input vomyMinStretchBars = 4;  # bars price must hold beyond the far EMA
-input vomyCrossWindow = 6;     # bars from ribbon re-entry to full cross
-input showVomyRejected = no;   # also mark patterns the fractal filter rejects
-
-def vmySpreadOK = AbsValue(ema8 - ema21) >= vomyStretchATR * phaseATR;
-def vmyFarUp = Max(ema8, Max(ema13, ema21));
-def vmyFarDn = Min(ema8, Min(ema13, ema21));
-def vmyAboveAll = close > ema8 and close > ema13 and close > ema21;
-def vmyBelowAll = close < ema8 and close < ema13 and close < ema21;
-def vmyUpBars = if close > vmyFarUp then vmyUpBars[1] + 1 else 0;
-def vmyDnBars = if close < vmyFarDn then vmyDnBars[1] + 1 else 0;
-def vmyStretchUp = vmyUpBars >= vomyMinStretchBars and vmySpreadOK;
-def vmyStretchDn = vmyDnBars >= vomyMinStretchBars and vmySpreadOK;
-
-def vmyArmDn = if vmyStretchUp[1] and !vmyStretchUp and !vmyBelowAll then vomyCrossWindow
-               else if vmyArmDn[1] > 0 and !vmyBelowAll and !vmyStretchUp then vmyArmDn[1] - 1
-               else 0;
-def vmyArmUp = if vmyStretchDn[1] and !vmyStretchDn and !vmyAboveAll then vomyCrossWindow
-               else if vmyArmUp[1] > 0 and !vmyAboveAll and !vmyStretchDn then vmyArmUp[1] - 1
-               else 0;
-
-def vomyRaw  = (vmyArmDn[1] > 0 or (vmyStretchUp[1] and !vmyStretchUp)) and vmyBelowAll;
-def ivomyRaw = (vmyArmUp[1] > 0 or (vmyStretchDn[1] and !vmyStretchDn)) and vmyAboveAll;
-
-# fractal filter: skip when the 10m 8/13/21 ribbon is cleanly stacked
-# against the signal (then it is a 10m pullback, not a reversal)
-def vmyStack10Up = ema8_10 > ema13_10 and ema13_10 > ema21_10;
-def vmyStack10Dn = ema8_10 < ema13_10 and ema13_10 < ema21_10;
-def vomySig  = vomyRaw  and !vmyStack10Up;
-def ivomySig = ivomyRaw and !vmyStack10Dn;
+# (V13.30: detection defs moved up beside the ribbon defs so scoring can
+# use transition recency; this section keeps the plots and labels.)
 
 plot VomyMark = if showVomyMarkers and vomySig then high + phaseATR * 0.15 else Double.NaN;
 VomyMark.SetPaintingStrategy(PaintingStrategy.ARROW_DOWN);

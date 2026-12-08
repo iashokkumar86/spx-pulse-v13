@@ -21,7 +21,11 @@ numbers what is currently set by judgment:
 6. Exit engine value: scale-half-at-1R + trail(21 EMA, floor breakeven) +
    60-min time stop on losers + 15:30 hard exit — vs. fixed-target exits.
 7. Session windows: is the 12:00–13:00 haircut and 9:45–15:15 entry window right?
-8. Transition-flag override (added 2026-12-08, from Saty's three-phase
+8. (SUPERSEDED 2026-12-08: the user declined a backtest and directed the
+   change live — V13.30 applies the trend-weight override, the lunch
+   exemption and the 25-bar post-transition flag window directly,
+   unvalidated. Kept for the record and in case a backtest ever runs.)
+   Transition-flag override (added 2026-12-08, from Saty's three-phase
    reversal ladder — see the "Phase ladder" section in the study and
    Vomy_SPEC.md): the regime gate votes on morning stats, so it lags at
    intraday reversals and haircuts the first flag after a trend transition
