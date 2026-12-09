@@ -21,33 +21,10 @@ numbers what is currently set by judgment:
 6. Exit engine value: scale-half-at-1R + trail(21 EMA, floor breakeven) +
    60-min time stop on losers + 15:30 hard exit — vs. fixed-target exits.
 7. Session windows: is the 12:00–13:00 haircut and 9:45–15:15 entry window right?
-8. (SUPERSEDED 2026-12-08: the user declined a backtest and directed the
-   change live — V13.30 applies the trend-weight override, the lunch
-   exemption and the 25-bar post-transition flag window directly,
-   unvalidated. Kept for the record and in case a backtest ever runs.)
-   Transition-flag override (added 2026-12-08, from Saty's three-phase
-   reversal ladder — see the "Phase ladder" section in the study and
-   Vomy_SPEC.md): the regime gate votes on morning stats, so it lags at
-   intraday reversals and haircuts the first flag after a trend transition
-   (3m Vomy/iVomy) to fade-regime weights at what may be the best momentum
-   entry of the day. Test: re-weight FLAG setups to trend weights when they
-   fire within ~60 bars of a Vomy/iVomy whose direction matches, vs. the
-   plain regime gate. Also score, around transitions only: entry on the
-   cross bar vs. anticipatory level reclaim vs. first pullback to the 3m 21
-   (ribbon freshly stacked); and score PO ±100 re-cross (phase-1) entries
-   against a 21-EMA mean target instead of trend targets — they are a
-   different trade and must not be condemned as failed reversals.
-   Two sub-questions from the Dec 8 live misses (12:45 and 13:55 flags,
-   both post-iVomy, neither alerted):
-   a. Flag staleness: the 4–15-bar window rejects consolidations that
-      grind 17–20 bars on the 3m — Saty's "flag into the ribbon" often
-      does. Test widening the window (e.g. 4–25) overall and
-      post-transition only.
-   b. Nearest-level R:R cap at turns: the 12:45 break died on R:R
-      because the target was capped at a level 5 pts overhead that the
-      new trend then ran straight through. Test: post-transition flags
-      measured to the SECOND opposing level (or measured-move), vs. the
-      chase risk that cap exists to prevent.
+
+(The 2026-12-08 transition-flag question was moved into the study itself:
+see the "V13.30 tuning notes" comment block in SPX_Pulse_V13.ts. The user
+declined a backtest; the change went live user-directed.)
 
 Deliverable: a report (win rate / avg R / expectancy / max drawdown / trades
 per day, overall and per tag x regime x score-bucket), plus recommended input

@@ -166,6 +166,25 @@ def ivomySig = ivomyRaw and !vmyStack10Dn;
 # setup weight regardless of the (lagging) regime vote, keeps full score
 # through lunch, and its flag window extends 15 -> 25 bars. Motivated by
 # the two missed Dec 8 flags (12:45, 13:55). Unvalidated by construction.
+#
+# V13.30 tuning notes (kept here, not in BACKTEST_HANDOFF, at the user's
+# direction - judge these against live tape):
+# - Why: the regime gate votes on morning stats, so it lags at intraday
+#   reversals and was haircutting the first post-transition flag to fade
+#   weights (10/18 instead of 30) at the best momentum entry of the day.
+# - transFlagBars 60 (~3h) is a guess; too long re-admits late chases,
+#   too short misses the second flag of a new trend. 0 disables V13.30.
+# - The 25-bar flag window exists because Saty's "flag into the ribbon"
+#   can grind 45+ min on the 3m (Dec 8 13:55 flag ran ~18 bars). If late
+#   stale breaks start firing, drop it back toward 15.
+# - Not changed: targets (flags already use measured-move capped at the
+#   EM band - the nearest-level R:R cap was NOT the Dec 8 killer), the
+#   fade families, and every non-flag setup.
+# - Still open, judged on tape instead of a backtest: entry on the cross
+#   bar vs. anticipatory reclaim vs. first pullback to the 3m 21; and
+#   phase-1 (PO +/-100 re-cross) trades target the 21 EMA, never trend
+#   targets - a mean reversion is a different trade, not a failed
+#   reversal.
 input transFlagBars = 60;      # bars a transition stays "fresh"
 def tfBarsIV = if ivomySig then 0 else tfBarsIV[1] + 1;
 def tfBarsV = if vomySig then 0 else tfBarsV[1] + 1;
